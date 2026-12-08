@@ -1,6 +1,7 @@
-# Android Performance Optimization & Multi-Profile Cleanup Guide
+```markdown
+# Android Hidden Profile Killer & Battery Optimizer
 
-A comprehensive case study and technical log detailing how I diagnosed battery drain, investigated hidden user profiles, removed redundant clone spaces, and optimized background process management using ADB shell commands.
+A comprehensive case study and technical log detailing how I discovered hidden user profiles, removed redundant clone spaces, analyzed battery wake locks, and optimized background process management using ADB shell commands.
 
 ---
 
@@ -67,3 +68,39 @@ Social media, AI tools, video players, and utilities had their background execut
 Here are the exact ADB / shell commands utilized throughout this optimization process:
 
 ### Check User Profiles
+```bash
+pm list users
+cmd user list -v
+```
+
+### Remove User Profiles
+```bash
+pm remove-user 10
+pm remove-user 999
+```
+
+### Analyze Power & Wake Locks
+```bash
+dumpsys battery
+dumpsys power | grep -iE "mWakeLock|mHolding|WakeLock"
+```
+
+### Restrict Background Apps & Optimize Standby
+```bash
+# Example for restricting an app
+cmd appops set <package_name> RUN_ANY_IN_BACKGROUND ignore
+am set-standby-bucket <package_name> RESTRICTED
+```
+
+### Whitelist Important Apps (e.g., Google Opinion Rewards)
+```bash
+cmd appops set com.google.android.apps.paidtasks RUN_ANY_IN_BACKGROUND allow
+am set-standby-bucket com.google.android.apps.paidtasks ACTIVE
+dumpsys deviceidle whitelist +com.google.android.apps.paidtasks
+```
+
+---
+
+## 💡 Conclusion
+Removing unused profiles like XSpace, clearing guest sessions, and applying selective background restrictions via ADB successfully eliminated hidden standby drain, kept the battery running cool (~30.5°C), and preserved full functionality for all payment, financial, and automation workflows.
+```
