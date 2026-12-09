@@ -1,45 +1,104 @@
 # Android Hidden Profile Cleanup
 
-## Discovering and Removing Unwanted Android User Profiles Using ADB
+## Discovering and Removing Unwanted Android User Profiles Using Local ADB, AShell & Shizuku
 
-An Android device can contain multiple user profiles beyond the primary owner profile. Some may be created by guest mode, manufacturer features, or application-cloning environments.
+An Android device can contain multiple user profiles beyond the primary owner profile. Some may be created by Guest mode, manufacturer features, or application-cloning environments.
 
 This investigation began with an unexpected discovery: an additional Android user profile, identified as **XSpace (User 999)**, had reportedly existed on the device for approximately **394 days** without being noticed.
 
 The investigation identified three user profiles, including the primary owner, a Guest profile, and XSpace. The XSpace environment reportedly contained 19 cloned applications.
 
-Using Android Debug Bridge (ADB), the additional profiles were investigated and removed. The device was subsequently checked for remaining packages associated with the removed XSpace user.
+Using Android Debug Bridge (ADB)-level shell commands directly on the phone, the additional profiles were investigated and removed. The device was subsequently checked for remaining packages associated with the removed XSpace user.
 
-This repository documents the discovery, investigation, removal process, verification commands, and supporting battery and background-activity observations.
+The entire process was performed locally on the Android phone using **AShell and Shizuku**, without connecting the phone to a computer.
+
+This repository documents the discovery, investigation, removal process, verification commands, on-device execution environment, and supporting battery and background-activity observations.
 
 ---
 
 ## 🧰 Tools & Environment Used
 
-### Primary Interface
-- Android Debug Bridge (`adb shell`).
+The entire investigation and optimisation process was performed locally on the Android phone.
 
-### Execution Environments / Terminal Applications
-- Termux.
-- AShell.
+No computer, USB cable, or external PC-hosted ADB session was used.
 
-### Privileged Bridge
-- Shizuku (`moe.shizuku.privileged.api`).
+### 1. Primary Command Interface
 
-### Automation
-- MacroDroid (`com.arlosoft.macrodroid`).
+**AShell (`in.hridayan.ashell`)**
 
-### Core Android System Tools
-- Package Manager (`pm`).
-- Activity Manager (`am`).
-- System Diagnostics (`dumpsys`).
+- Served as the on-device terminal interface.
+- Connected to Shizuku for privileged command execution.
+- Used to enter and execute Android shell commands directly on the phone.
+- Used for commands including `pm list users`, `pm remove-user`, `dumpsys battery`, and `dumpsys power`.
 
-### Operating Environment
-- Android device.
-- Windows computer.
-- Android SDK Platform Tools.
+### 2. Privileged Execution Bridge
 
-**Technical clarification:** This section identifies the tools and environment associated with the investigation. It does not imply that every command was executed through every listed application. ADB, Shizuku, Termux, and AShell have different roles and are not interchangeable.
+**Shizuku (`moe.shizuku.privileged.api`)**
+
+- Provided AShell with ADB-level shell privileges without requiring full device root.
+- Used Android Wireless Debugging to start its privileged service.
+- Enabled supported applications to execute commands with the permissions available to the ADB shell user.
+- Made local device administration possible without connecting the phone to a computer.
+
+**Important:** Shizuku provides ADB-level privileges, not unrestricted root access. Commands remain subject to Android's permission and security restrictions.
+
+### 3. Protected Terminal Application
+
+**Termux (`com.termux`)**
+
+- Identified as an essential power-user application.
+- Protected from the background restrictions applied during optimisation.
+- Preserved as an environment for terminal sessions, Linux utilities, and scripts.
+
+### 4. Protected Automation Application
+
+**MacroDroid (`com.arlosoft.macrodroid`)**
+
+- Identified as an essential automation application.
+- Protected from background restrictions.
+- Preserved to avoid disrupting configured macros, triggers, and automated tasks.
+
+### 5. Other Protected Applications
+
+**AShell** (`in.hridayan.ashell`) and **Shizuku** (`moe.shizuku.privileged.api`) were also included in the protected application list to preserve the command-execution environment.
+
+### 6. Android System Tools
+
+The following built-in Android utilities were used:
+
+- Package Manager (`pm`) — Android user and application package management.
+- Activity Manager (`am`) — Application standby-bucket management.
+- System Diagnostics (`dumpsys`) — Battery, power, and wake-lock inspection.
+
+### Execution Architecture
+
+The workflow was:
+
+```text
+Android Wireless Debugging
+          |
+          v
+Shizuku Privileged Service
+          |
+          v
+AShell Terminal Interface
+          |
+          v
+Android Shell Commands
+          |
+          v
+Package, User, Battery
+and Power Management
+```
+
+All operations were performed locally on the Android device.
+
+**Tool-role distinction:**
+
+- AShell was the command interface.
+- Shizuku provided the privileged execution bridge.
+- Termux and MacroDroid were protected applications.
+- `pm`, `am`, and `dumpsys` were Android system utilities.
 
 ---
 
@@ -88,47 +147,67 @@ The 394-day duration and the count of 19 cloned applications are recorded invest
 
 ---
 
-## 3. ADB Investigation Prerequisites
+## 3. On-Device ADB Investigation Prerequisites
 
-The investigation used Android Debug Bridge (ADB) to communicate with the device and execute Android shell commands.
+This investigation used local ADB-level command execution through AShell and Shizuku. A computer and USB connection were not required.
 
 ### Requirements
 
-- An Android device.
-- A Windows computer.
-- A USB data cable.
-- Android SDK Platform Tools.
-- USB debugging enabled on the Android device.
+- An Android device running a compatible Android version.
+- Developer Options enabled.
+- Wireless Debugging support.
+- Shizuku installed and configured.
+- AShell installed and configured to use Shizuku.
 
-### Enable USB debugging
+### Step 1: Enable Developer Options
 
 1. Open Android Settings.
 2. Navigate to About Phone.
-3. Locate the Build Number.
+3. Locate Build Number.
 4. Tap Build Number seven times to enable Developer Options.
-5. Return to Settings.
-6. Open Developer Options.
-7. Enable USB Debugging.
-8. Connect the phone to the computer.
-9. Authorise the computer when the USB debugging prompt appears.
+5. Return to Settings and open Developer Options.
 
-### Verify the ADB connection
+### Step 2: Enable Wireless Debugging
 
-Open Command Prompt or PowerShell on Windows and execute:
+1. Open Developer Options.
+2. Locate Wireless Debugging.
+3. Enable Wireless Debugging.
+
+### Step 3: Pair and start Shizuku
+
+1. Open Shizuku.
+2. Select the option to start pairing.
+3. Open Wireless Debugging settings.
+4. Select Pair device with pairing code.
+5. Enter the displayed pairing code in the Shizuku notification.
+6. Complete the pairing process.
+7. Return to Shizuku and start its service using the Wireless Debugging startup option.
+8. Confirm that Shizuku reports that its service is running.
+
+### Step 4: Connect AShell to Shizuku
+
+1. Open AShell.
+2. Select the Shizuku execution method or local ADB shell option that uses Shizuku.
+3. Grant the requested Shizuku permission.
+4. Confirm that the terminal is ready to execute commands.
+
+### Step 5: Verify command execution
+
+Execute:
 
 ```bash
-adb devices
+pm list users
 ```
 
-The connected device should appear in the output.
+If the command returns the registered Android user profiles, the local command-execution environment is working.
 
-Enter the Android shell:
+**Important technical notes:**
 
-```bash
-adb shell
-```
-
-The subsequent Android commands can be executed inside this shell.
+- Shizuku's Wireless Debugging startup method works on Android 11 and above.
+- Initial pairing and service startup are separate operations.
+- Shizuku may need to be started again after a device reboot.
+- AShell's own Wireless Debugging pairing mode and its Shizuku local-shell mode are different execution options. This investigation used AShell with Shizuku.
+- Menu labels and setup steps can vary with application versions and Android manufacturers.
 
 ---
 
@@ -136,7 +215,7 @@ The subsequent Android commands can be executed inside this shell.
 
 ### Step 1: List all Android user profiles
 
-Execute:
+Open the AShell terminal and execute:
 
 ```bash
 pm list users
@@ -493,12 +572,7 @@ The Device Idle whitelist is separate from the AppOps setting and standby bucket
 
 The following commands consolidate the main operations documented in this investigation.
 
-### Device connection
-
-```bash
-adb devices
-adb shell
-```
+All commands below were intended to be executed in the AShell terminal using the Shizuku-backed local shell.
 
 ### Android profile discovery
 
@@ -617,11 +691,13 @@ The investigation also documented:
 
 ### Overall conclusion
 
-The investigation demonstrated how ADB can be used to identify additional Android user profiles, investigate unwanted application-cloning environments, remove unnecessary profiles, and verify whether application packages remain associated with a removed user.
+The investigation demonstrated how ADB-level shell commands can be used directly on an Android phone to identify additional Android user profiles, investigate unwanted application-cloning environments, remove unnecessary profiles, and verify whether application packages remain associated with a removed user.
 
 The most important finding was the discovery of the previously unnoticed XSpace profile and its reported collection of 19 cloned applications.
 
 The cleanup removed the Guest and XSpace profiles while retaining the primary owner profile.
+
+The entire process was performed locally on the phone using AShell and Shizuku, without requiring a computer or USB connection.
 
 ---
 
@@ -637,20 +713,22 @@ Shizuku allows supported applications to access system APIs using privileges pro
 
 - [Official GitHub Repository](https://github.com/RikkaApps/Shizuku)
 - [Official Website and User Guide](https://shizuku.rikka.app/)
-- [Shizuku Releases](https://github.com/RikkaApps/Shizuku/releases)
+- [Shizuku Setup Guide](https://shizuku.rikka.app/guide/setup/)
+
+### AShell
+
+AShell was used as the on-device command interface.
+
+- [AShell You Official Website](https://ashellyou.github.io/)
+- [AShell You GitHub Repository](https://github.com/DP-Hridayan/aShellYou)
+- [Wireless Debugging Setup Guide](https://github.com/DP-Hridayan/aShellYou/wiki/Wireless-Debugging-Setup)
+- [Shizuku Setup Guide for AShell](https://github.com/DP-Hridayan/aShellYou/wiki/Shizuku-Setup)
 
 ### Termux
 
 Termux is a terminal emulator and Linux environment for Android.
 
 - [Official GitHub Repository](https://github.com/termux/termux-app)
-
-### AShell
-
-AShell You provides access to ADB shell commands and other device-management functions on Android.
-
-- [Official Developer Website](https://ashellyou.com/)
-- [GitHub Releases and Downloads](https://ashellyou.github.io/)
 
 ### MacroDroid
 
@@ -694,6 +772,8 @@ The following precautions are essential:
 6. Verify the outcome instead of assuming that a command succeeded.
 7. Do not interpret an empty package listing as proof that every filesystem remnant has been erased.
 8. Do not assume that removing an additional profile will necessarily improve battery life.
+9. Disable Wireless Debugging when it is no longer needed.
+10. Remember that Shizuku's ADB-level privileges are not equivalent to unrestricted root access.
 
 Use these commands at your own discretion and responsibility.
 
@@ -705,4 +785,4 @@ Use these commands at your own discretion and responsibility.
 
 **Project title:** Android Hidden Profile Cleanup
 
-**Description:** An ADB-based investigation documenting the discovery and removal of unwanted Android user profiles, including an XSpace environment containing 19 cloned applications, with supporting device diagnostics and background application optimisation.
+**Description:** An on-device ADB investigation documenting the discovery and removal of unwanted Android user profiles, including an XSpace environment containing 19 cloned applications, using AShell and Shizuku without a computer, with supporting device diagnostics and background application optimisation.
