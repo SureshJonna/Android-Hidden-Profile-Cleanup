@@ -1,117 +1,237 @@
-# Android Hidden Profile Killer & Battery Optimizer
+Android Hidden Profile Cleanup
 
-A comprehensive case study and technical log detailing how I discovered hidden user profiles, removed redundant clone spaces, analyzed battery wake locks, and optimized background process management using ADB shell commands.
-
----
-
-## 📋 Table of Contents
-
-1. [Overview](#-overview)
-2. [User Profiles Discovery & Cleanup](#-user-profiles-discovery--cleanup)
-3. [Storage & Memory Insights](#-storage--memory-insights)
-4. [Battery Diagnostics & Wake Lock Analysis](#-battery-diagnostics--wake-lock-analysis)
-5. [Background App Optimization (ADB Shell)](#-background-app-optimization-adb-shell)
-6. [Key Commands Used Reference](#-key-commands-used-reference)
+A technical case study documenting the discovery and removal of hidden Android user profiles, cleanup of redundant clone environments, battery diagnostics, wake-lock analysis, and background application optimization using ADB shell commands.
 
 ---
 
-## 🔍 1. User Profiles Discovery & Cleanup
+📋 Table of Contents
 
-### The Discovery
-
-Upon inspecting the device's multi-user setup, we found 3 distinct user spaces active on the system:
-
-- **`User 0` (Primary Admin):** Main user profile (`Suresh Subbu`).
-- **`User 10` (Guest):** Temporary scratchpad profile.
-- **`User 999` (XSpace):** Clone profile active for ~394 days, hosting 19 cloned apps and background services.
-
-### The Action
-
-- Removed the Guest profile.
-- Completely purged **XSpace (`User 999`)** and all its container data to halt background cross-profile CPU contention and battery drain.
+1. "Overview" (#-overview)
+2. "User Profiles Discovery & Cleanup" (#-user-profiles-discovery--cleanup)
+3. "Storage & Memory Insights" (#-storage--memory-insights)
+4. "Battery Diagnostics & Wake Lock Analysis" (#-battery-diagnostics--wake-lock-analysis)
+5. "Background App Optimization" (#-background-app-optimization-adb-shell)
+6. "ADB Commands Reference" (#-adb-commands-reference)
+7. "Conclusion" (#-conclusion)
 
 ---
 
-## 💾 2. Storage & Memory Insights
+🔍 1. User Profiles Discovery & Cleanup
 
-- **Total Internal Storage:** 224.07 GB
-- **Used Space:** 150.93 GB (67.4%)
-- **Available Space:** **73.14 GB free**
-- **RAM Status:** ~4.1 GB available out of 10.93 GB Total RAM (Zero low-memory thrashing).
-- **Storage Recovered:** Wiping the XSpace clone container freed up isolated app caches and user data, improving overall file system efficiency.
+The Discovery
 
----
+Inspection of the Android multi-user environment revealed three distinct user spaces:
 
-## 🔋 3. Battery Diagnostics & Wake Lock Analysis
+User ID| Profile| Description
+"User 0"| Primary Admin| Main user profile ("Suresh Subbu")
+"User 10"| Guest| Temporary scratchpad profile
+"User 999"| XSpace| Clone profile active for approximately 394 days
 
-By querying system power managers and wake locks (`dumpsys power`), we discovered background resource hogs:
+The XSpace profile contained 19 cloned applications and associated background services.
 
-- **Google Play Services (`gms`):** Frequent background syncs (`CMWakeLock`).
-- **Messaging Apps:** WhatsApp & Telegram push notification wake locks (`WakeLockHolder`).
-- **Social Media:** Instagram frequently acquiring video playback wake locks (`GrootPlayer`) during idle feed/reel scrolling.
+Cleanup Actions
 
----
+- Removed the unused Guest profile ("User 10").
+- Completely removed the XSpace profile ("User 999").
+- Eliminated the associated isolated application data and container environment.
 
-## 🚀 4. Background App Optimization (ADB Shell)
-
-To drastically improve standby battery life without breaking essential functionality, we throttled heavy background tasks for non-essential apps while maintaining a strict **Safe/Protected List**.
-
-### ✅ Protected Apps (Exempted from Restriction)
-
-- **Messaging:** WhatsApp (`com.whatsapp`)
-- **Payments & Finance:** PhonePe, Paytm, Google Pay, FundsIndia, SBI, Angel One, LIC, Cred, Groww
-- **Shopping:** Amazon, Meesho
-- **Tools & Automation:** Termux, AShell, Shizuku, MacroDroid, Google Opinion Rewards (`com.google.android.apps.paidtasks`)
-
-### ⚡ Optimized Apps (Restricted Background Activity)
-
-Social media, AI tools, video players, and utilities had their background execution disabled and were pushed into the strict `RESTRICTED` standby bucket.
+Objective: Reduce unnecessary background activity, resource consumption, and potential standby battery drain.
 
 ---
 
-## 🛠️ 5. Key Commands Used Reference
+💾 2. Storage & Memory Insights
 
-Here are the exact ADB / shell commands utilized throughout this optimization process.
+The following figures were recorded during the device inspection.
 
-### Check User Profiles
+Metric| Recorded Value
+Total Internal Storage| 224.07 GB
+Used Storage| 150.93 GB
+Storage Utilization| 67.4%
+Available Storage| 73.14 GB
+Total RAM| 10.93 GB
+Available RAM| Approximately 4.1 GB
 
-```bash
+Storage Cleanup
+
+Removing the XSpace clone environment eliminated its isolated application data and caches.
+
+The cleanup improved available storage and reduced unnecessary duplication of application environments.
+
+---
+
+🔋 3. Battery Diagnostics & Wake Lock Analysis
+
+Android system diagnostics were examined using "dumpsys power" and related commands.
+
+The investigation identified several applications and services associated with background wake-lock activity.
+
+Observed Background Activity
+
+Application / Service| Observed Activity
+Google Play Services ("gms")| Background synchronization and "CMWakeLock"
+WhatsApp| Push notification wake-lock activity
+Telegram| Push notification wake-lock activity
+Instagram| Video playback wake locks ("GrootPlayer")
+
+Diagnostic Objective
+
+Identify applications acquiring wake locks during periods of inactivity and determine which background activities could be restricted without affecting essential functionality.
+
+---
+
+🚀 4. Background App Optimization (ADB Shell)
+
+Background execution restrictions were applied selectively to non-essential applications.
+
+A protected application list was maintained to preserve important messaging, payment, financial, shopping, and automation functionality.
+
+✅ Protected Applications
+
+These applications were exempted from the intended background restrictions.
+
+Messaging
+
+- WhatsApp ("com.whatsapp")
+
+Payments & Finance
+
+- PhonePe
+- Paytm
+- Google Pay
+- FundsIndia
+- SBI
+- Angel One
+- LIC
+- CRED
+- Groww
+
+Shopping
+
+- Amazon
+- Meesho
+
+Tools & Automation
+
+- Termux
+- AShell
+- Shizuku
+- MacroDroid
+- Google Opinion Rewards ("com.google.android.apps.paidtasks")
+
+⚡ Optimized Applications
+
+Background execution was restricted for selected non-essential applications, including:
+
+- Social media applications
+- AI tools
+- Video players
+- Utilities
+
+The applications were assigned the Android "RESTRICTED" standby bucket where applicable.
+
+Optimization strategy: Restrict unnecessary background execution while preserving essential notifications, payment workflows, and automation services.
+
+---
+
+🛠️ 5. ADB Commands Reference
+
+The following commands were used during the investigation and optimization process.
+
+5.1 Check Android User Profiles
+
+List all available Android user profiles:
+
 pm list users
+
+Display detailed user information:
+
 cmd user list -v
-```
 
-### Remove User Profiles
+5.2 Remove Unused User Profiles
 
-```bash
+Remove the Guest profile:
+
 pm remove-user 10
+
+Remove the XSpace clone profile:
+
 pm remove-user 999
-```
 
-### Analyze Power & Wake Locks
+Warning: Removing an Android user profile permanently deletes its associated user data. Verify the user ID before executing these commands.
 
-```bash
+5.3 Analyze Battery Status and Wake Locks
+
+Check battery information:
+
 dumpsys battery
-dumpsys power | grep -iE "mWakeLock|mHolding|WakeLock"
-```
 
-### Restrict Background Apps & Optimize Standby
+Inspect active and historical wake-lock information:
 
-```bash
-# Example for restricting an app
-cmd appops set <package_name> RUN_ANY_IN_BACKGROUND ignore
-am set-standby-bucket <package_name> RESTRICTED
-```
+dumpsys power | grep -iE \
+"mWakeLock|mHolding|WakeLock"
 
-### Whitelist Important Apps (e.g., Google Opinion Rewards)
+5.4 Restrict Background Application Activity
 
-```bash
-cmd appops set com.google.android.apps.paidtasks RUN_ANY_IN_BACKGROUND allow
-am set-standby-bucket com.google.android.apps.paidtasks ACTIVE
-dumpsys deviceidle whitelist +com.google.android.apps.paidtasks
-```
+Replace "<package_name>" with the actual Android application package name.
+
+Disable unrestricted background execution:
+
+cmd appops set <package_name> \
+RUN_ANY_IN_BACKGROUND ignore
+
+Assign the application to the restricted standby bucket:
+
+am set-standby-bucket \
+<package_name> RESTRICTED
+
+5.5 Whitelist Important Applications
+
+Example: Google Opinion Rewards.
+
+Allow background execution:
+
+cmd appops set \
+com.google.android.apps.paidtasks \
+RUN_ANY_IN_BACKGROUND allow
+
+Assign the application to the ACTIVE standby bucket:
+
+am set-standby-bucket \
+com.google.android.apps.paidtasks ACTIVE
+
+Add the application to the Device Idle whitelist:
+
+dumpsys deviceidle whitelist \
++com.google.android.apps.paidtasks
 
 ---
 
-## 💡 Conclusion
+💡 6. Conclusion
 
-Removing unused profiles like XSpace, clearing guest sessions, and applying selective background restrictions via ADB successfully eliminated hidden standby drain, kept the battery running cool (~30.5°C), and preserved full functionality for all payment, financial, and automation workflows.
+The investigation and cleanup focused on three areas:
+
+1. Profile Cleanup: Removed unused Guest and XSpace user profiles.
+2. Battery Diagnostics: Investigated background wake locks and application activity.
+3. Background Optimization: Applied selective execution restrictions while maintaining a protected application list.
+
+The recorded outcome included:
+
+- Removal of redundant clone environments.
+- Approximately 73.14 GB of available internal storage.
+- Approximately 4.1 GB of available RAM.
+- Recorded battery temperature of approximately 30.5°C.
+- Preservation of essential payment, financial, messaging, and automation workflows.
+
+The exercise demonstrates how Android's built-in multi-user management, power diagnostics, AppOps, and standby bucket controls can be used to investigate and manage background resource consumption.
+
+---
+
+⚠️ Important Notes
+
+- ADB commands may behave differently depending on the Android version and device manufacturer.
+- Application package names must be verified before applying restrictions.
+- Excessive background restrictions can delay notifications and interrupt synchronization.
+- Always maintain a protected list for applications that require reliable background operation.
+- Removing a user profile is destructive. Verify the target profile before executing removal commands.
+
+Documentation: Android ADB Shell | Multi-User Management | Battery Diagnostics | Background Process Optimization
